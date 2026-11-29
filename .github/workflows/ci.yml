@@ -6,13 +6,15 @@ on:
       - master
   pull_request: {}
 
+permissions: {}
+
 jobs:
   test:
     name: Test
     runs-on: ubuntu-24.04
     steps:
       - name: Clone the source code
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Ensure Rust Stable is up to date
         run: rustup self update && rustup update stable
@@ -39,7 +41,7 @@ jobs:
 
     steps:
       - name: Clone the source code
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Ensure Rust Stable is up to date
         run: rustup self update && rustup update stable
@@ -49,6 +51,8 @@ jobs:
 
       - name: Run the local release process for channel ${{ matrix.channel }}
         run: ./run.sh ${{ matrix.channel }}
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Validate the generated signatures
         run: docker compose exec -T local /src/local/check-signature.sh ${{ matrix.channel }}
@@ -67,7 +71,7 @@ jobs:
 
     steps:
       - name: Clone the source code
-        uses: actions/checkout@v3
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build the Docker image
         run: docker build -t promote-release -f prod/Dockerfile .

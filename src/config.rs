@@ -250,11 +250,22 @@ impl RustcConfig {
         })
     }
 
-    pub(crate) fn github(&self) -> Option<Github> {
-        if let (Some(key), Some(id)) = (&self.github_app_key, self.github_app_id) {
-            Some(Github::new(key, id))
+    pub(crate) fn github(&self, to_write: bool) -> Option<Github> {
+        // We allow writes only through the app, essentially only in production.
+        if to_write {
+            if let (Some(key), Some(id)) = (&self.github_app_key, self.github_app_id) {
+                Some(Github::from_app(key, id))
+            } else {
+                None
+            }
         } else {
-            None
+            if let (Some(key), Some(id)) = (&self.github_app_key, self.github_app_id) {
+                Some(Github::from_app(key, id))
+            } else if let Ok(token) = std::env::var("GITHUB_TOKEN") {
+                Some(Github::from_token(token))
+            } else {
+                None
+            }
         }
     }
     pub(crate) fn discourse(&self) -> Option<Discourse> {

@@ -27,7 +27,6 @@ rand_pgp = { version = "0.8", package = "rand" }
 rsa = { version = "0.9.10", features = ["sha2"] }
 base64 = "0.22"
 chrono = "0.4.19"
-git2 = "0.20.4"
 tempfile = "3.1.0"
 tokio = { version = "1", features = ["rt", "time", "net", "sync", "macros"] }
 hyper = "1.8.1"

@@ -36,4 +36,4 @@ fi
 cargo build --release
 
 # Run the command inside the docker environment.
-$compose_cmd exec -T local /src/local/run.sh "${channel}" "${override_commit}"
+$compose_cmd exec -T local env "GITHUB_TOKEN=$GITHUB_TOKEN" /src/local/run.sh "${channel}" "${override_commit}"

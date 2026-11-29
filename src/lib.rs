@@ -91,27 +91,17 @@ impl Context {
             return Ok(commit);
         }
 
-        // git2 requires a git repository to be able to connect to a remote and fetch metadata, so
-        // this creates an empty repository in a temporary directory. It will be deleted once the
-        // function returns.
-        let temp = tempfile::tempdir()?;
-        let repo = git2::Repository::init(temp.path())?;
-
-        let mut remote = repo.remote("origin", &self.config.repository)?;
-        remote.connect(git2::Direction::Fetch)?;
-
-        let git_ref = match self.config.channel {
-            Channel::Nightly => remote.default_branch()?.as_str().unwrap().to_string(),
-            Channel::Beta => "refs/heads/beta".to_string(),
-            Channel::Stable => "refs/heads/stable".to_string(),
+        let mut github = self
+            .config
+            .github(false)
+            .ok_or_else(|| anyhow::anyhow!("Needs github to determine SHA"))?;
+        let mut token = github.token(&self.config.repository)?;
+        let sha = match self.config.channel {
+            Channel::Nightly => "heads/main",
+            Channel::Beta => "heads/beta",
+            Channel::Stable => "heads/stable",
         };
-
-        for head in remote.list()? {
-            if head.name() == git_ref {
-                return Ok(hex::encode(head.oid().as_bytes()));
-            }
-        }
-        anyhow::bail!("missing git ref in {}: {}", self.config.repository, git_ref);
+        token.get_ref(sha)
     }
 
     fn do_release(&mut self) -> Result<(), Error> {
@@ -250,7 +240,7 @@ impl Context {
         self.tag_release(&rev, &mut signer)?;
 
         // Redeploy the website to reload the new stable version
-        if let Some(mut github) = self.config.github() {
+        if let Some(mut github) = self.config.github(true) {
             github
                 .token("rust-lang/www.rust-lang.org")?
                 .workflow_dispatch("main.yml", "main")?;
@@ -755,7 +745,7 @@ impl Context {
             return Ok(());
         }
 
-        let mut github = if let Some(github) = self.config.github() {
+        let mut github = if let Some(github) = self.config.github(true) {
             github
         } else {
             eprintln!("Skipping tagging - GitHub credentials not configured");
@@ -841,7 +831,7 @@ impl Context {
             return Ok(());
         }
 
-        let mut github = if let Some(github) = self.config.github() {
+        let mut github = if let Some(github) = self.config.github(true) {
             github
         } else {
             eprintln!("Skipping blogging - GitHub credentials not configured");

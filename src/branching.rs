@@ -11,7 +11,7 @@ impl Context {
     /// * Create a rust-lang/cargo branch for the appropriate beta commit.
     /// * Post a PR against the newly created beta branch bump src/ci/channel to `beta`.
     pub fn do_branching(&mut self) -> anyhow::Result<()> {
-        let mut github = if let Some(github) = self.config.github() {
+        let mut github = if let Some(github) = self.config.github(true) {
             github
         } else {
             eprintln!("Skipping branching -- github credentials not configured");
@@ -67,7 +67,7 @@ impl Context {
             .submodule_sha()
             .to_owned();
 
-        let mut github = self.config.github().unwrap();
+        let mut github = self.config.github(true).unwrap();
         let mut token = github.token("rust-lang/cargo")?;
         let new_beta = future_beta_version.content()?.trim().to_owned();
         token.create_ref(&format!("refs/heads/rust-{new_beta}"), &cargo_sha)?;

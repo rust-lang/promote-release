@@ -6,9 +6,14 @@ use rsa::pkcs1::DecodeRsaPrivateKey;
 use sha2::Digest;
 use std::time::{Duration, SystemTime};
 
+#[allow(clippy::large_enum_variant)]
+enum GithubKey {
+    App { key: rsa::RsaPrivateKey, id: u32 },
+    Token(String),
+}
+
 pub(crate) struct Github {
-    key: rsa::RsaPrivateKey,
-    id: u32,
+    key: GithubKey,
     client: Easy,
 }
 
@@ -19,15 +24,27 @@ pub(crate) struct RepositoryClient<'a> {
 }
 
 impl Github {
-    pub(crate) fn new(key: &str, id: u32) -> Github {
+    pub(crate) fn from_app(key: &str, id: u32) -> Github {
         Github {
-            key: rsa::RsaPrivateKey::from_pkcs1_pem(key).unwrap(),
-            id,
+            key: GithubKey::App {
+                key: rsa::RsaPrivateKey::from_pkcs1_pem(key).unwrap(),
+                id,
+            },
+            client: Easy::new(),
+        }
+    }
+
+    pub(crate) fn from_token(token: String) -> Github {
+        Github {
+            key: GithubKey::Token(token),
             client: Easy::new(),
         }
     }
 
     fn jwt(&self) -> String {
+        let GithubKey::App { key, id } = &self.key else {
+            panic!("cannot produce jwt in app");
+        };
         let now = SystemTime::now()
             .duration_since(SystemTime::UNIX_EPOCH)
             .unwrap()
@@ -35,13 +52,12 @@ impl Github {
         let payload = serde_json::json! {{
             "iat": now - 10,
             "exp": now + 60,
-            "iss": self.id,
+            "iss": id,
         }};
         let header = r#"{"alg":"RS256","typ":"JWT"}"#;
         let payload = serde_json::to_string(&payload).unwrap();
 
-        let signature = self
-            .key
+        let signature = key
             .sign(
                 rsa::pkcs1v15::Pkcs1v15Sign::new::<rsa::sha2::Sha256>(),
                 &sha2::Sha256::new()
@@ -71,35 +87,38 @@ impl Github {
     }
 
     pub(crate) fn token(&mut self, repository: &str) -> anyhow::Result<RepositoryClient<'_>> {
-        self.start_jwt_request()?;
-        self.client.get(true)?;
-        self.client.url(&format!(
-            "https://api.github.com/repos/{repository}/installation"
-        ))?;
-        #[derive(serde::Deserialize)]
-        struct InstallationResponse {
-            id: u32,
-        }
-        let installation_id = self
-            .client
-            .without_body()
-            .send_with_response::<InstallationResponse>()?
-            .id;
+        let token = if let GithubKey::Token(token) = &self.key {
+            token.clone()
+        } else {
+            self.start_jwt_request()?;
+            self.client.get(true)?;
+            self.client.url(&format!(
+                "https://api.github.com/repos/{repository}/installation"
+            ))?;
+            #[derive(serde::Deserialize)]
+            struct InstallationResponse {
+                id: u32,
+            }
+            let installation_id = self
+                .client
+                .without_body()
+                .send_with_response::<InstallationResponse>()?
+                .id;
 
-        self.start_jwt_request()?;
-        self.client.post(true)?;
-        self.client.url(&format!(
-            "https://api.github.com/app/installations/{installation_id}/access_tokens"
-        ))?;
-        #[derive(serde::Deserialize)]
-        struct TokenResponse {
-            token: String,
-        }
-        let token = self
-            .client
-            .without_body()
-            .send_with_response::<TokenResponse>()?
-            .token;
+            self.start_jwt_request()?;
+            self.client.post(true)?;
+            self.client.url(&format!(
+                "https://api.github.com/app/installations/{installation_id}/access_tokens"
+            ))?;
+            #[derive(serde::Deserialize)]
+            struct TokenResponse {
+                token: String,
+            }
+            self.client
+                .without_body()
+                .send_with_response::<TokenResponse>()?
+                .token
+        };
         Ok(RepositoryClient {
             client: &mut self.client,
             repo: repository.to_owned(),
