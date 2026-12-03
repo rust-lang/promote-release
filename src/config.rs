@@ -224,7 +224,7 @@ impl RustcConfig {
             gpg_key_file: require_env("GPG_KEY_FILE")?,
             gpg_password_file: require_env("GPG_PASSWORD_FILE")?,
             gzip_compression_level: default_env("GZIP_COMPRESSION_LEVEL", 9)?,
-            num_threads: default_env("NUM_THREADS", num_cpus::get())?,
+            num_threads: default_env("NUM_THREADS", std::thread::available_parallelism()?.get())?,
             override_commit: maybe_env("OVERRIDE_COMMIT")?,
             repository: default_env("REPOSITORY", "https://github.com/rust-lang/rust.git".into())?,
             s3_endpoint_url: maybe_env("S3_ENDPOINT_URL")?,
