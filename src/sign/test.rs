@@ -167,7 +167,7 @@ fn git_tag() {
             // signing the right payload).
             .env(
                 "GIT_COMMITTER_DATE",
-                format!("{} +0000", timestamp.timestamp())
+                format!("{} +0000", timestamp.as_second())
             )
             .arg("tag")
             .arg("-a")
