@@ -23,7 +23,6 @@ use crate::config::Channel;
 use crate::sign::Signer;
 use crate::smoke_test::SmokeTester;
 use anyhow::Error;
-use chrono::Utc;
 use curl::easy::Easy;
 use fs2::FileExt;
 use github::{CreateTag, Github};
@@ -45,7 +44,10 @@ pub struct Context {
 
 impl Context {
     pub fn new(work: PathBuf, config: RustcConfig) -> Result<Self, Error> {
-        let date = Utc::now().format("%Y-%m-%d").to_string();
+        let date = jiff::Timestamp::now()
+            .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+            .date()
+            .to_string();
 
         // Configure the right amount of Rayon threads.
         rayon::ThreadPoolBuilder::new()
@@ -955,7 +957,7 @@ It was created automatically by the `promote-release` tool."#,
             //
             // https://users.rust-lang.org/c/announcements/6
             let announcements_category = 6;
-            let date = chrono::Utc::now().date_naive().format("%Y/%m/%d");
+            let date = crate::current_date();
             discourse.create_topic(
                 announcements_category,
                 &format!("Rust {version}"),
@@ -1063,4 +1065,11 @@ fn run(cmd: &mut Command) -> Result<Output, Error> {
         anyhow::bail!("failed command:{:?}\n:{}", cmd, result.status);
     }
     Ok(result)
+}
+
+fn current_date() -> jiff::fmt::strtime::Display<'static> {
+    jiff::Timestamp::now()
+        .to_zoned_datetime(jiff::tz::TimeZone::UTC)
+        .date()
+        .strftime("%Y/%m/%d")
 }

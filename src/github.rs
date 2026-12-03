@@ -168,8 +168,9 @@ impl RepositoryClient<'_> {
             tagger: CreateTagTaggerInternal {
                 name: tag.tagger_name,
                 email: tag.tagger_email,
-                // ISO 8601 format
-                date: tag.timestamp.format("%Y-%m-%dT%H:%M:%SZ").to_string(),
+                // https://docs.rs/jiff/latest/jiff/struct.Timestamp.html#impl-Display-for-Timestamp
+                // This results in an ISO 8601 string.
+                date: tag.timestamp.to_string(),
             },
         };
         let created = self
@@ -584,7 +585,7 @@ pub(crate) struct CreateTag<'a> {
     pub(crate) message: &'a str,
     pub(crate) tagger_name: &'a str,
     pub(crate) tagger_email: &'a str,
-    pub(crate) timestamp: chrono::DateTime<chrono::Utc>,
+    pub(crate) timestamp: jiff::Timestamp,
 }
 
 #[derive(serde::Deserialize)]

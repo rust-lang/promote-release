@@ -161,8 +161,8 @@ impl Signer {
         username: &str,
         email: &str,
         message: &str,
-    ) -> Result<(String, chrono::DateTime<chrono::Utc>), Error> {
-        let now = chrono::Utc::now();
+    ) -> Result<(String, jiff::Timestamp), Error> {
+        let now = jiff::Timestamp::now();
         // This was discovered by running git tag with a custom gpg bin set and
         // capturing the signed text; we avoid calling out to gpg from within
         // git to avoid a dependency on the ~global gpg home directory's signing
@@ -170,7 +170,7 @@ impl Signer {
         // also lets us more tightly control what we're signing.
         let mut message = format!("{message}\n");
         let mut payload = format!("object {commit}\ntype commit\ntag {tag}\n");
-        let timestamp = now.timestamp();
+        let timestamp = now.as_second() as u64;
         write!(
             &mut payload,
             "tagger {username} <{email}> {timestamp} +0000\n\n"
@@ -197,7 +197,7 @@ impl Signer {
             .hashed_subpackets
             .push(packet::Subpacket::regular(
                 packet::SubpacketData::SignatureCreationTime(Timestamp::from_secs(
-                    now.timestamp().try_into().context("timestamp too large")?,
+                    timestamp.try_into().context("timestamp too large")?,
                 )),
             )?);
         sign_config

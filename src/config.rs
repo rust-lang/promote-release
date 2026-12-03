@@ -181,7 +181,7 @@ pub struct RustcConfig {
     /// This is used to produce the expected release date in blog posts and to
     /// generate the release notes URL (targeting stable branch on
     /// rust-lang/rust).
-    pub(crate) scheduled_release_date: Option<chrono::NaiveDate>,
+    pub(crate) scheduled_release_date: Option<jiff::civil::Date>,
 
     /// These are Discourse configurations for where to post dev-static
     /// announcements. Currently we only post dev release announcements.
@@ -287,12 +287,12 @@ impl RustcConfig {
         let scheduled_release_date = self.scheduled_release_date?;
         // Can't use `doc.rust-lang.org`, because the release hasn't been promoted yet.
         let release_notes_url = format!("https://dev-doc.rust-lang.org/{release}/releases.html");
-        let human_date = scheduled_release_date.format("%B %-d");
+        let human_date = scheduled_release_date.strftime("%B %-d");
         let internals = internals_url
             .map(|url| format!("You can leave feedback on the [internals thread]({url})."))
             .unwrap_or_default();
         let prefix = if for_blog {
-            let date_path = chrono::Utc::now().date_naive().format("%Y/%m/%d");
+            let date_path = crate::current_date();
             format!(
                 r#"+++
 path = "inside-rust/{date_path}/{release}-prerelease"
