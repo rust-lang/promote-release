@@ -24,7 +24,6 @@ use crate::sign::Signer;
 use crate::smoke_test::SmokeTester;
 use anyhow::Error;
 use curl::easy::Easy;
-use fs2::FileExt;
 use github::{CreateTag, Github};
 use serde::Deserialize;
 use tempfile::NamedTempFile;
@@ -84,7 +83,7 @@ impl Context {
             .create(true)
             .truncate(true)
             .open(self.work.join(".lock"))?;
-        file.try_lock_exclusive()?;
+        file.try_lock()?;
         Ok(file)
     }
 
